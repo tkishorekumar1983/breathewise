@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { BreatheWiseApp } from '@/components/breathewise-app';
+export const Route=createFileRoute('/history')({head:()=>({meta:[{title:'BreatheWise AI — Air quality history'},{name:'description',content:'Explore clearly labeled sample AQI trends and historical availability.'},{property:'og:title',content:'BreatheWise AI — Air quality history'},{property:'og:description',content:'A closer look at sample air-quality patterns.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:()=> <BreatheWiseApp view="history"/>});

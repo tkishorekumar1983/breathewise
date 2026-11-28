@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep normalized air readings and deterministic advice in a browser-safe domain module; provider category and provenance govern decisions so missing data is never estimated.
+- Keep AI requests in validated TanStack server functions and use the Lovable gateway; this prevents exposing credentials and keeps health-context prompts on the server.
+- Use separate content routes with the shared application shell; navigation must preserve the user's selected city, activity and voluntary sensitivity context.
+- Keep sample observations distinct from real readings in every display and AI prompt; no live integration should be implied by the demo adapter.

@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { BreatheWiseApp } from '@/components/breathewise-app';
+export const Route=createFileRoute('/activities')({head:()=>({meta:[{title:'BreatheWise AI — Activity advisor'},{name:'description',content:'Plan exercise, commuting and indoor activities with personalized air-quality context.'},{property:'og:title',content:'BreatheWise AI — Activity advisor'},{property:'og:description',content:'Choose activities with your air-quality context in mind.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:()=> <BreatheWiseApp view="activities"/>});
