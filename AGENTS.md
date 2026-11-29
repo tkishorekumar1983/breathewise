@@ -34,3 +34,7 @@ use the editor.
 - Keep AI requests in validated TanStack server functions and use the Lovable gateway; this prevents exposing credentials and keeps health-context prompts on the server.
 - Use separate content routes with the shared application shell; navigation must preserve the user's selected city, activity and voluntary sensitivity context.
 - Keep sample observations distinct from real readings in every display and AI prompt; no live integration should be implied by the demo adapter.
+- Keep chat limits and input validation in one browser-safe schema shared by the UI and server function; this prevents request constraints drifting apart.
+- Remount the chat when location, activity, or sensitivity changes; this isolates conversation history and pending responses from outdated context.
+- Only plot history for the supplied time range; intraday points must never be relabeled as daily observations.
+- Use the shared accessible dialog for location selection; focus trapping, Escape dismissal, and focus restoration must work consistently.
