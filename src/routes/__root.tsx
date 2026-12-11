@@ -8,11 +8,12 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
+import { airReadingOptions } from "@/lib/air-quality.query";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AirContextProvider } from '@/components/air-context';
+import { AirContextProvider } from "@/components/air-context";
 
 function NotFoundComponent() {
   return (
@@ -75,6 +76,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(airReadingOptions("Bengaluru"));
+  },
+  pendingComponent: ReadingPending,
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -83,7 +88,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "BreatheWise AI — Your daily air-quality companion" },
-      { name: "description", content: "Understand urban air quality and make informed daily activity decisions with BreatheWise AI." },
+      {
+        name: "description",
+        content:
+          "Understand urban air quality and make informed daily activity decisions with BreatheWise AI.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "BreatheWise AI" },
       { property: "og:description", content: "Your daily air-quality companion." },
@@ -92,7 +101,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700;750&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700;750&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -126,7 +138,22 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AirContextProvider><Outlet /></AirContextProvider>
+      <AirContextProvider>
+        <Suspense fallback={<ReadingPending />}>
+          <Outlet />
+        </Suspense>
+      </AirContextProvider>
     </QueryClientProvider>
+  );
+}
+
+function ReadingPending() {
+  return (
+    <div
+      role="status"
+      className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground"
+    >
+      BreatheWise AI · Loading air-quality data from Open-Meteo…
+    </div>
   );
 }

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { airReadingOptions } from "@/lib/air-quality.query";
+import { ReadingSource } from "./reading-source";
 import { LocationSelector } from "./location-selector";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -19,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ActivityAdvisor, activityIcons } from "./activity-advisor";
 import { AirHistory } from "./air-history";
 import { AIChat } from "./ai-chat";
-import { getDemoReading, activities, advise, disclaimer } from "@/lib/air-quality";
+import { activities, advise, disclaimer, readingLabel, formatReadingTime } from "@/lib/air-quality";
 import park from "@/assets/park.asset.json";
 import { useAirContext } from "./air-context";
 export type AppView = "dashboard" | "assistant" | "activities" | "history";
@@ -31,24 +33,11 @@ const navigation = [
 ] as const;
 export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
   const { city, setCity, activity, setActivity, sensitivity, setSensitivity } = useAirContext();
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const reading = getDemoReading(city);
-  const advice = advise(reading, activity, sensitivity);
+  const { data: reading, isFetching: loading, refetch } = useSuspenseQuery(airReadingOptions(city));
   function choose(value: string) {
-    if (!value.trim()) return;
-    setLoading(true);
-    setCity(value.trim());
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setLoading(false), 350);
+    if (value.trim()) setCity(value.trim());
   }
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
   const title = {
     dashboard: "Your air. Your day. In focus.",
     assistant: "A clearer understanding of your air.",
@@ -94,7 +83,7 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
             Breathe a little easier.
           </p>
           <div className="mt-6 flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-warning" /> Demo air-quality data
+            <span className="size-1.5 rounded-full bg-primary" /> Open-Meteo / CAMS
           </div>
         </div>
       </aside>
@@ -121,12 +110,15 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
                     ? "Ask questions, understand pollutants, and talk through your plans."
                     : view === "activities"
                       ? "Find an activity that fits your air-quality context."
-                      : "Explore patterns without confusing sample data with real observations."}
+                      : "Explore recent model estimates with transparent sources and timestamps."}
               </p>
             </div>
             <span className="badge demo">
-              <span className="size-1.5 rounded-full bg-warning" /> Demo mode
+              <span className="size-1.5 rounded-full bg-primary" /> {readingLabel(reading)}
             </span>
+          </div>
+          <div className="mb-6">
+            <ReadingSource reading={reading} />
           </div>
           {view === "dashboard" && (
             <>
@@ -143,31 +135,34 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
                     <Button
                       size="icon"
                       variant="ghost"
-                      title="Reload sample data"
-                      aria-label="Reload sample data"
-                      onClick={() => choose(city)}
+                      title="Refresh air-quality data"
+                      aria-label="Refresh air-quality data"
+                      disabled={loading}
+                      onClick={() => {
+                        void refetch();
+                      }}
                     >
                       <RefreshCw className={loading ? "animate-spin" : ""} />
                     </Button>
                   </div>
                   {loading ? (
                     <div className="flex h-56 items-center justify-center gap-2 text-muted-foreground">
-                      <RefreshCw className="size-5 animate-spin" /> Loading sample reading…
+                      <RefreshCw className="size-5 animate-spin" /> Loading Open-Meteo reading…
                     </div>
                   ) : reading.aqi === null ? (
                     <div className="py-10">
                       <Info className="mb-3 text-muted-foreground" />
                       <h3 className="text-lg font-semibold">Air-quality data unavailable</h3>
                       <p className="mt-2 text-sm text-muted-foreground">
-                        No provider is connected for {city}. Choose a sample city to explore the
-                        dashboard.
+                        {reading.error ??
+                          `Open-Meteo has no current AQI for ${city}. Try refreshing or choosing another city.`}
                       </p>
                     </div>
                   ) : (
                     <>
                       <div className="aqi-body">
                         <div
-                          className={`aqi-ring ${reading.category === "Good" ? "good" : reading.aqi > 100 ? "bad" : ""}`}
+                          className={`aqi-ring ${reading.category === "Good" ? "good" : reading.category !== "Moderate" ? "bad" : ""}`}
                         >
                           <strong>{reading.aqi}</strong>
                           <span className="mt-1 text-[11px] font-medium text-muted-foreground">
@@ -191,7 +186,7 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
                               : "Consider your plans and personal sensitivity before spending extended time outdoors."}
                           </p>
                           <p className="mt-3 flex items-center gap-1 text-[11px] text-muted-foreground">
-                            <Clock3 className="size-3" /> Sample updated Nov 28, 2026 · 08:30 UTC
+                            <Clock3 className="size-3" /> {formatReadingTime(reading.updatedAt)}
                           </p>
                         </div>
                       </div>
@@ -208,9 +203,9 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
                   )}
                   <div className="mt-5 flex items-start gap-2 border-t border-border pt-4 text-[11px] leading-relaxed text-muted-foreground">
                     <Info className="mt-0.5 size-3.5 shrink-0" />
-                    {reading.source === "demo"
-                      ? "Illustrative sample reading. Not live data or a local health advisory."
-                      : "No air-quality service is connected. No reading has been estimated."}
+                    {reading.source === "live"
+                      ? "Provider-supplied regional model estimates, not local sensor measurements."
+                      : "No current reading available. No sample reading has been substituted."}
                   </div>
                 </section>
                 <ActivityAdvisor
@@ -227,18 +222,16 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
               <div className="mb-4 mt-7 flex items-center justify-between">
                 <h2 className="text-base font-semibold">What’s in the air</h2>
                 <span className="text-xs text-muted-foreground">
-                  Pollutant concentrations · sample
+                  Pollutant concentrations · {reading.source === "live" ? "modeled" : "unavailable"}
                 </span>
               </div>
               <div className="pollutant-grid">
                 {reading.pollutants.length ? (
-                  reading.pollutants.map((p, i) => (
+                  reading.pollutants.map((p) => (
                     <div key={p.name} className="panel pollutant">
                       <div className="mb-3 flex items-center justify-between text-sm font-semibold">
                         {p.name}
-                        <span
-                          className={`size-1.5 rounded-full ${i < 2 ? "bg-warning" : "bg-good"}`}
-                        />
+                        <span className="size-1.5 rounded-full bg-muted-foreground" />
                       </div>
                       <strong>{p.value ?? "—"}</strong>
                       <span className="ml-1 text-[10px] text-muted-foreground">{p.unit}</span>
@@ -290,7 +283,7 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
           )}
           {view === "assistant" && (
             <AIChat
-              key={JSON.stringify([city, activity, sensitivity])}
+              key={JSON.stringify([city, activity, sensitivity, reading.updatedAt])}
               reading={reading}
               activity={activity}
               sensitivity={sensitivity}
@@ -312,7 +305,7 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
               <section>
                 <div className="mb-5 flex items-center gap-2 text-sm text-muted-foreground">
                   <MapPin className="size-4" />
-                  {city} · {reading.category ?? "Unavailable"} · Sample data
+                  {city} · {reading.category ?? "Unavailable"} · {readingLabel(reading)}
                 </div>
                 <div className="grid gap-3">
                   {activities.map((a) => {

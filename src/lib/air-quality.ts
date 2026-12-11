@@ -18,6 +18,17 @@ export type AirReading = {
   updatedAt: string | null;
   pollutants: { name: string; value: number | null; unit: string; description: string }[];
   history: { time: string; aqi: number }[];
+  provider?: {
+    name: string;
+    url: string;
+    attribution: string;
+    kind: "model";
+    location: string;
+    latitude: number;
+    longitude: number;
+    fetchedAt: string;
+  };
+  error?: string;
 };
 export const activities: Activity[] = [
   "Outdoor exercise",
@@ -141,4 +152,23 @@ export function getHistory(reading: AirReading, period: HistoryPeriod) {
   // The adapter supplies intraday observations only, not daily aggregates.
   if (reading.source === "unavailable" || period === "7 days") return [];
   return reading.history.filter((point) => Number.isFinite(point.aqi) && point.aqi >= 0);
+}
+
+export function readingLabel(reading: AirReading) {
+  return reading.source === "live"
+    ? "Current model estimate"
+    : reading.source === "demo"
+      ? "Sample data"
+      : "Data unavailable";
+}
+
+export function formatReadingTime(value: string | null) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Time unavailable";
+  return (
+    new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    }).format(new Date(value)) + " UTC"
+  );
 }

@@ -45,7 +45,8 @@ export function LocationSelector({
         <DialogHeader>
           <DialogTitle>Choose your location</DialogTitle>
           <DialogDescription>
-            Other cities show unavailable data until a live provider is connected.
+            Search a city for current Open-Meteo / CAMS air-quality estimates. The matched location
+            is shown with each reading.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -70,7 +71,7 @@ export function LocationSelector({
             Select
           </Button>
         </form>
-        <p className="text-xs text-muted-foreground">Sample locations</p>
+        <p className="text-xs text-muted-foreground">Popular locations</p>
         <div className="grid gap-1">
           {cities
             .filter((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
@@ -85,7 +86,6 @@ export function LocationSelector({
                   <MapPin className="text-primary" />
                   {value}
                 </span>
-                <span className="text-[10px] text-muted-foreground">Demo</span>
               </Button>
             ))}
         </div>

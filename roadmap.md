@@ -6,3 +6,6 @@
 - [x] Correct history provenance and unavailable-reading decisions
 - [x] Strengthen chat validation, context isolation, and accessible city selection
 - [x] Expand functional tests and verify desktop/mobile flows
+- [x] Connect public air-quality provider with city lookup and validated readings
+- [x] Show provider attribution, timestamps, modeled-data status and unavailable states across all views
+- [x] Use provider readings in AI context and verify real-data flows and regression tests

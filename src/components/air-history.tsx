@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getHistory, type AirReading } from "@/lib/air-quality";
+import { getHistory, readingLabel, type AirReading } from "@/lib/air-quality";
 export function AirHistory({
   reading,
   expanded = false,
@@ -42,11 +42,10 @@ export function AirHistory({
       <p className="mb-5 text-xs text-muted-foreground">
         {reading.city} · US AQI ·{" "}
         <span className={reading.source === "demo" ? "text-warning" : "text-muted-foreground"}>
-          {reading.source === "demo"
-            ? "Sample data, not real observations"
-            : reading.source === "live"
-              ? "Provider observations"
-              : "Data unavailable"}
+          {readingLabel(reading)} ·{" "}
+          {reading.source === "live"
+            ? "UTC · Model history, not sensor measurements"
+            : "Not current observations"}
         </span>
       </p>
       {data.length ? (
@@ -62,6 +61,9 @@ export function AirHistory({
               <CartesianGrid stroke="var(--border)" strokeDasharray="4 4" vertical={false} />
               <XAxis
                 dataKey="time"
+                tickFormatter={(time: string) =>
+                  reading.source === "live" ? time.slice(11, 16) : time
+                }
                 tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
@@ -78,7 +80,12 @@ export function AirHistory({
                   borderColor: "var(--border)",
                   borderRadius: 6,
                 }}
-                formatter={(v) => [v, "Sample AQI"]}
+                formatter={(v) => [v, reading.source === "live" ? "Modeled US AQI" : "Sample AQI"]}
+                labelFormatter={(time) =>
+                  reading.source === "live"
+                    ? `${String(time).replace("T", " ").slice(0, 16)} UTC`
+                    : String(time)
+                }
               />
               <Area
                 type="monotone"

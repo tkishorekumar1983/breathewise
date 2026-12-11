@@ -38,3 +38,8 @@ use the editor.
 - Remount the chat when location, activity, or sensitivity changes; this isolates conversation history and pending responses from outdated context.
 - Only plot history for the supplied time range; intraday points must never be relabeled as daily observations.
 - Use the shared accessible dialog for location selection; focus trapping, Escape dismissal, and focus restoration must work consistently.
+- Fetch air quality through a validated public server function and a server-only provider adapter; external failures return unavailable readings and never fall back to demos.
+- Prime initial air readings in the root loader and share city-keyed TanStack Query data across content views; this avoids duplicated browser fetch logic and mismatched city readings.
+- Normalize the provider's documented US AQI bands, units and timestamps in a browser-safe adapter with regression tests; modeled provider data must be attributed and never described as sensor measurements.
+- AI handlers fetch provider context server-side through the same adapter, not from caller-supplied readings; this prevents forged AQI values from entering guidance.
+- The public Open-Meteo endpoint is for non-commercial use under its provider terms; commercial deployments require an appropriately licensed provider connection.

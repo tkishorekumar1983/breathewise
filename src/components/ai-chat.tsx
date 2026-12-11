@@ -4,7 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { Sparkles, Send, Mic, Volume2, LoaderCircle, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { askAssistant } from "@/lib/chat.functions";
-import type { Activity, AirReading, Sensitivity } from "@/lib/air-quality";
+import { readingLabel, type Activity, type AirReading, type Sensitivity } from "@/lib/air-quality";
 import {
   MAX_CHAT_MESSAGES,
   MAX_MESSAGE_LENGTH,
@@ -106,8 +106,7 @@ export function AIChat({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {reading.city} · {activity} · Air-quality context:{" "}
-        {reading.source === "demo" ? "sample data" : "unavailable"}
+        {reading.city} · {activity} · Air-quality context: {readingLabel(reading)}
       </p>
       <div className="chat-thread" aria-live="polite">
         {!messages.length && (
@@ -196,7 +195,7 @@ export function AIChat({
         </Button>
       </form>
       <p className="mt-3 text-[11px] text-muted-foreground">
-        AI can make mistakes. Sample readings are not a substitute for local observations. Not
+        AI can make mistakes. Model estimates are not a substitute for local observations. Not
         medical advice.
       </p>
     </section>
