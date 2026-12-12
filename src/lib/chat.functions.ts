@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { advise } from "./air-quality";
-import { fetchAirReading } from "./air-quality.server";
+import { fetchAirReading, fetchAirReadingAtCoordinates } from "./air-quality.server";
 import { chatSchema } from "./chat-schema";
 export const askAssistant = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chatSchema.parse(input))
   .handler(async ({ data }) => {
-    const reading = await fetchAirReading(data.city);
+    const reading = data.coordinates
+      ? await fetchAirReadingAtCoordinates(data.coordinates)
+      : await fetchAirReading(data.city);
     const advice = advise(reading, data.activity, data.sensitivity);
     try {
       const response = await generateResponse({

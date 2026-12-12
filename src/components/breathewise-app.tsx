@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { airReadingOptions } from "@/lib/air-quality.query";
 import { ReadingSource } from "./reading-source";
 import { LocationSelector } from "./location-selector";
+import { AccountButton } from "./account-button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Wind,
@@ -32,9 +33,20 @@ const navigation = [
   { to: "/history", label: "Air quality history", icon: ChartNoAxesCombined, view: "history" },
 ] as const;
 export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
-  const { city, setCity, activity, setActivity, sensitivity, setSensitivity } = useAirContext();
+  const {
+    city,
+    coordinates,
+    setCity,
+    setGpsLocation,
+    activity,
+    setActivity,
+    sensitivity,
+    setSensitivity,
+  } = useAirContext();
   const navigate = useNavigate();
-  const { data: reading, isFetching: loading, refetch } = useSuspenseQuery(airReadingOptions(city));
+  const { data: reading, isFetching: loading, refetch } = useSuspenseQuery(
+    airReadingOptions(city, coordinates),
+  );
   function choose(value: string) {
     if (value.trim()) setCity(value.trim());
   }
@@ -96,7 +108,8 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
             <span className="hidden text-xs text-muted-foreground sm:inline">
               Your daily air-quality companion
             </span>
-            <LocationSelector city={city} onChoose={choose} />
+            <AccountButton />
+            <LocationSelector city={city} onChoose={choose} onLocate={setGpsLocation} />
           </div>
         </header>
         <main className="content">
@@ -283,10 +296,11 @@ export function BreatheWiseApp({ view = "dashboard" }: { view?: AppView }) {
           )}
           {view === "assistant" && (
             <AIChat
-              key={JSON.stringify([city, activity, sensitivity, reading.updatedAt])}
+              key={JSON.stringify([city, coordinates, activity, sensitivity, reading.updatedAt])}
               reading={reading}
               activity={activity}
               sensitivity={sensitivity}
+              coordinates={coordinates}
             />
           )}{" "}
           {view === "history" && <AirHistory reading={reading} expanded />}

@@ -5,6 +5,7 @@ import { Sparkles, Send, Mic, Volume2, LoaderCircle, Square } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { askAssistant } from "@/lib/chat.functions";
 import { readingLabel, type Activity, type AirReading, type Sensitivity } from "@/lib/air-quality";
+import type { Coordinates } from "@/lib/geo";
 import {
   MAX_CHAT_MESSAGES,
   MAX_MESSAGE_LENGTH,
@@ -14,10 +15,12 @@ export function AIChat({
   reading,
   activity,
   sensitivity,
+  coordinates = null,
 }: {
   reading: AirReading;
   activity: Activity;
   sensitivity: Sensitivity;
+  coordinates?: Coordinates | null;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -52,7 +55,13 @@ export function AIChat({
     setError("");
     try {
       const result = await ask({
-        data: { city: reading.city, activity, sensitivity, messages: next },
+        data: {
+          city: reading.city,
+          ...(coordinates ? { coordinates } : {}),
+          activity,
+          sensitivity,
+          messages: next,
+        },
       });
       if (result.ok) setMessages([...next, { role: "assistant", content: result.text }]);
       else {

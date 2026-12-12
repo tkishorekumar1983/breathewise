@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-import { fetchAirReading } from "./air-quality.server";
+import { fetchAirReading, fetchAirReadingAtCoordinates } from "./air-quality.server";
+import { locationInputSchema } from "./geo";
 
 export const getAirReading = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
-    z.object({ city: z.string().trim().min(1).max(100) }).parse(input),
-  )
-  .handler(({ data }) => fetchAirReading(data.city));
+  .inputValidator((input: unknown) => locationInputSchema.parse(input))
+  .handler(({ data }) =>
+    data.coordinates
+      ? fetchAirReadingAtCoordinates(data.coordinates)
+      : fetchAirReading(data.city),
+  );

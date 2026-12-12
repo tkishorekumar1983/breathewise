@@ -9,3 +9,6 @@
 - [x] Connect public air-quality provider with city lookup and validated readings
 - [x] Show provider attribution, timestamps, modeled-data status and unavailable states across all views
 - [x] Use provider readings in AI context and verify real-data flows and regression tests
+- [ ] Add mobile-number OTP signup/login with private usernames and session-aware account controls
+- [ ] Use mobile GPS coordinates for local air-quality readings and AI context
+- [ ] Test authentication, location permissions, and mobile flows

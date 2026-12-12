@@ -8,7 +8,10 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { AuthContext } from "@/components/auth-context";
 import { airReadingOptions } from "@/lib/air-quality.query";
 
 import appCss from "../styles.css?url";
@@ -134,15 +137,43 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!active) return;
+      setUser(data.user);
+      setAuthLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [queryClient, router]);
+
+  const auth = useMemo(() => ({ user, loading: authLoading }), [user, authLoading]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AirContextProvider>
-        <Suspense fallback={<ReadingPending />}>
-          <Outlet />
-        </Suspense>
-      </AirContextProvider>
+      <AuthContext.Provider value={auth}>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <AirContextProvider>
+          <Suspense fallback={<ReadingPending />}>
+            <Outlet />
+          </Suspense>
+        </AirContextProvider>
+      </AuthContext.Provider>
     </QueryClientProvider>
   );
 }

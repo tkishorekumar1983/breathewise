@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, MapPin, Search } from "lucide-react";
+import { ChevronDown, LoaderCircle, LocateFixed, MapPin, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,28 +10,58 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cities } from "@/lib/air-quality";
+import { geolocationErrorMessage, type Coordinates } from "@/lib/geo";
 
 export function LocationSelector({
   city,
   onChoose,
+  onLocate,
 }: {
   city: string;
   onChoose: (city: string) => void;
+  onLocate: (coordinates: Coordinates) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+
   function choose(value: string) {
     const trimmed = value.trim();
     if (!trimmed) return;
     onChoose(trimmed);
     setOpen(false);
   }
+
+  function locate() {
+    setLocationError("");
+    if (!navigator.geolocation) {
+      setLocationError("This browser does not support location access. Choose a city instead.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        onLocate({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setOpen(false);
+      },
+      (error) => {
+        setLocating(false);
+        setLocationError(geolocationErrorMessage(error.code));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 },
+    );
+  }
+
   return (
     <Dialog
       open={open}
       onOpenChange={(value) => {
         setOpen(value);
         setSearch("");
+        setLocationError("");
+        if (!value) setLocating(false);
       }}
     >
       <DialogTrigger asChild>
@@ -45,10 +75,27 @@ export function LocationSelector({
         <DialogHeader>
           <DialogTitle>Choose your location</DialogTitle>
           <DialogDescription>
-            Search a city for current Open-Meteo / CAMS air-quality estimates. The matched location
-            is shown with each reading.
+            Use your device location or search a city for current Open-Meteo / CAMS air-quality
+            estimates.
           </DialogDescription>
         </DialogHeader>
+        <Button type="button" variant="secondary" disabled={locating} onClick={locate}>
+          {locating ? <LoaderCircle className="animate-spin" /> : <LocateFixed />}
+          {locating ? "Finding your location…" : "Use my current location"}
+        </Button>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Your browser will ask for permission. Coordinates request your reading and are not saved
+          to your account.
+        </p>
+        {locationError && (
+          <p role="alert" className="text-sm text-destructive">
+            {locationError}
+          </p>
+        )}
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" /> or choose a city
+          <span className="h-px flex-1 bg-border" />
+        </div>
         <form
           onSubmit={(event) => {
             event.preventDefault();
